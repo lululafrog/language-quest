@@ -28,6 +28,7 @@ correction grammaticale simple (LanguageTool), images sous licence libre (Openve
 | My Real Life English (analyse, mini-leçon, situation) | ⏳ en attente de clé | Anthropic | `ANTHROPIC_API_KEY` | ~0,027 $ / analyse | lecture du texte sur l'appareil + traduction simple |
 | Journal corrigé (3 versions) | ⏳ en attente de clé | Anthropic | `ANTHROPIC_API_KEY` | ~0,014 $ / page | LanguageTool |
 | Memory Cards (analyse de photo) | ⏳ en attente de clé | Anthropic | `ANTHROPIC_API_KEY` | ~0,013 $ / photo | saisie manuelle des mots |
+| Traduction par l'appareil photo (en direct ou sur une photo) | ✅ lecture du texte sur l'appareil (testée) ; traduction simple sans clé, naturelle avec la clé | Tesseract (sur l'appareil) + Anthropic / MyMemory | `ANTHROPIC_API_KEY` (facultatif) | ~0,0002 $ / image traduite (seul le texte est envoyé, une fois) | MyMemory (traduction littérale) |
 | Lecture de texte sur image (OCR) | ✅ sur l'appareil ; ⏳ version IA en attente de clé | Anthropic / Tesseract | `ANTHROPIC_API_KEY` | ~0,0005 $ / image | Tesseract.js (gratuit, privé) |
 | Romans IA, évaluation de l'écrit (test CECRL) | ⏳ en attente de clé | Anthropic (modèle premium) | `ANTHROPIC_API_KEY` | ~0,04 $ (évaluation) à ~0,18 $ (chapitre de roman) | aucune |
 | Illustrations du vocabulaire | ✅ images libres (Openverse) ; pictogramme IA avec clé Anthropic | Openverse / Anthropic | — | ~0,001 $ / pictogramme | Openverse |

@@ -1,7 +1,8 @@
 "use client";
 // On-device text recognition (Tesseract.js, open source, Apache-2.0). The image never leaves the device.
-// The engine (~3 MB) and the English language data (~10 MB, downloaded once from the jsDelivr/tessdata CDN,
-// then cached by the browser) are loaded only when the learner uses it.
+// The engine (~4 MB) and the English language data (~3 MB) are served by the app itself (public/tesseract), loaded
+// only when the learner uses it, then kept by the service worker for offline use.
+import { TESSERACT_PATHS } from "./lens";
 
 export interface LocalOcrResult {
   text: string;
@@ -15,6 +16,7 @@ export async function readTextOnDevice(image: Blob, onProgress?: (p: number) => 
   try {
     const { createWorker } = await import("tesseract.js");
     ref.worker = (await createWorker("eng", 1, {
+      ...TESSERACT_PATHS,
       logger: (m: { status: string; progress: number }) => {
         if (m.status === "recognizing text") onProgress?.(m.progress);
       },

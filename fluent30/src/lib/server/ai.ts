@@ -314,3 +314,23 @@ export const IdentifySchema = z.object({
     example: z.string().describe("Short natural sentence using the word, about this scene"),
   })).describe("3 to 8 clearly visible, useful objects, most useful first"),
 });
+
+export const LensSchema = z.object({
+  translations: z.array(z.string()).describe("French translation of each block, same order and count as the input"),
+});
+
+/** Camera translation: short text blocks (signs, menus, labels) read on the learner's device → natural French. */
+export async function translateBlocks(blocks: string[]): Promise<string[]> {
+  const numbered = blocks.map((b, i) => `${i + 1}. ${b}`).join("\n");
+  const res = await structured({
+    schema: LensSchema,
+    effort: "low",
+    maxTokens: 2500,
+    system:
+      "Task: translate short English text blocks read by a phone camera (signs, menus, labels, notices, book pages) into natural, idiomatic French as it would appear on a French sign or menu. The text may contain OCR noise: fix obvious misreadings silently; if a block is only noise, return an empty string for it. Keep numbers, prices, times and proper names. Return exactly one translation per block, in the same order.",
+    user: `Blocks (${blocks.length}):\n${numbered}`,
+  });
+  const out = res.translations.slice(0, blocks.length);
+  while (out.length < blocks.length) out.push("");
+  return out;
+}

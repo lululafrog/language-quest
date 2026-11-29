@@ -72,6 +72,15 @@ export default function TranslatePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t("Assistant de traduction", "Translation assistant")} subtitle={t("Comprenez un message reçu, répondez naturellement, faites corriger votre anglais.", "Understand a message, reply naturally, get your English corrected.")} />
+      <Link href="/camera" className="mb-5 flex items-center gap-4 rounded-3xl bg-ink-700 p-4 text-white shadow-md transition hover:-translate-y-0.5 active:scale-[0.99]">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="12.5" r="3.5" /></svg>
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold">{t("Traduire avec l'appareil photo", "Translate with the camera")}</span>
+          <span className="block text-sm text-white/75">{t("Panneau, menu, étiquette : la traduction s'affiche en direct", "Signs, menus, labels: live translation")}</span>
+        </span>
+      </Link>
       {aiOff && <div className="mb-4"><ServiceNotice service={t("L'assistant de traduction", "The translation assistant")} alternative={"Pour un mot ou une phrase courte, la traduction rapide reste disponible dans la liseuse et dans Mes cartes."} /></div>}
       <Segmented
         className="mb-4"

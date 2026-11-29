@@ -20,7 +20,7 @@ export const LEVEL_GOAL: Record<Cefr, string> = {
 
 // grammar words are learnt in the lessons, not as vocabulary flashcards
 const SKIP_POS = new Set(["det", "pron", "prep", "num", "interj", "conj", "modal", "aux"]);
-const FUNCTION_WORDS = new Set(["not", "so", "there", "more", "as", "than", "such", "else", "off", "own", "even", "still", "quite", "just", "very", "much", "many", "too", "also", "only", "ever", "yet", "be", "do", "will", "would", "can", "could", "may", "might", "must", "shall", "should", "let"]);
+export const FUNCTION_WORDS = new Set(["not", "so", "there", "more", "as", "than", "such", "else", "off", "own", "even", "still", "quite", "just", "very", "much", "many", "too", "also", "only", "ever", "yet", "be", "do", "will", "would", "can", "could", "may", "might", "must", "shall", "should", "let"]);
 const CAT_WEIGHT: Record<string, number> = {
   word: 0, verb: 0, irregular: 0, adjective: 0, adverb: 0, phrase: 0, connector: 0,
   phrasal: 1, collocation: 1,

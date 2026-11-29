@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const settings = useSettings();
   const online = useOnline();
-  const immersive = path.startsWith("/library/read") || path.startsWith("/vocab/play");
+  const immersive = path.startsWith("/library/read") || path.startsWith("/vocab/play") || path.startsWith("/camera");
 
   // Theme
   useEffect(() => {

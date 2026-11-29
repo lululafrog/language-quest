@@ -72,7 +72,7 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.startsWith("/api/")) return; // never cache API responses here
 
   // Immutable assets, icons and bundled books (/books/*.txt.gz, *.lemmas.json): cache first.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/books/") || /\.(png|svg|webp|ico|woff2?|mjs|gz)$/.test(url.pathname)) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/books/") || url.pathname.startsWith("/tesseract/") || /\.(png|svg|webp|ico|woff2?|mjs|gz)$/.test(url.pathname)) {
     e.respondWith(
       caches.match(req).then(
         (hit) =>

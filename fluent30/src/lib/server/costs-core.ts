@@ -97,6 +97,8 @@ export const FEATURES: Record<AiFeature, FeatureSpec> = {
   images: { tier: "fast", maxBodyChars: 4 * K, maxTokens: 6000, sharedCache: true, typical: { input: 600, output: 2500 } },
   transcribe: { tier: "fast", maxBodyChars: 11_000 * K, maxTokens: 0, sharedCache: false, typical: { input: 0, output: 0 } },
   health: { tier: "fast", maxBodyChars: 1 * K, maxTokens: 16, sharedCache: false, typical: { input: 10, output: 1 } },
+  // camera translation: short text blocks read on the device (never the photo itself), translated in one call
+  lens: { tier: "fast", maxBodyChars: 8 * K, maxTokens: 2500, sharedCache: false, typical: { input: 700, output: 400 } },
 };
 
 /** Max base64 characters accepted for one image (clients compress to ≤ 1600 px JPEG first). */

@@ -58,3 +58,9 @@ Le nombre de mots mémorisés **n'est pas** assimilé à un niveau CECRL (A1–C
   `lexicon/ext.json` (entrées étendues), chargés à la demande et disponibles hors ligne après la première visite.
 - **Contrôles automatiques** (tests/vocab.test.ts) : pas de doublon, exemple contenant le mot, champs obligatoires,
   note obligatoire pour les faux amis et les différences UK / US, chaque sous-thème alimenté.
+
+## Lecture de texte sur image (sur l'appareil)
+
+`public/tesseract/` : moteur Tesseract.js 5.1.1 (worker et cœurs LSTM, licence Apache-2.0) et modèle anglais
+« 4.0.0_best_int » du projet tessdata (Apache-2.0, paquet npm @tesseract.js-data/eng, MIT pour l'empaquetage).
+Servis par l'application elle-même (aucun CDN tiers) et conservés hors ligne par le service worker.
