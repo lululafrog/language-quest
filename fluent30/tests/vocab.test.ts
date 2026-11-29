@@ -178,3 +178,24 @@ test("garden: grows with consolidated words only, never goes back to nothing", (
   assert.equal(gardenStage({ discovered: 100, consolidated: 60 }), 4);
   assert.equal(gardenStage({ discovered: 400, consolidated: 150 }), 5);
 });
+
+import { buildPath, LEVEL_QUOTA, STEP_SIZE, usefulness } from "../src/lib/vocab/path";
+
+test("guided path: small steps per level, most useful words first, no overlap", () => {
+  const full = buildFullLexicon(META as never, EXT as never);
+  const path = buildPath(full);
+  const seen = new Set<string>();
+  for (const [level, steps] of Object.entries(path)) {
+    const words = steps.flatMap((s) => s.words);
+    assert.equal(words.length, LEVEL_QUOTA[level as keyof typeof LEVEL_QUOTA], `${level} quota`);
+    assert.ok(steps.every((s) => s.words.length === STEP_SIZE), `${level}: steps of ${STEP_SIZE}`);
+    assert.ok(words.every((w) => w.level === level));
+    for (let i = 1; i < words.length; i++) assert.ok(usefulness(words[i - 1]) <= usefulness(words[i]), "ordered by usefulness");
+    for (const w of words) {
+      assert.ok(!seen.has(w.lemma), `duplicate ${w.en}`);
+      seen.add(w.lemma);
+    }
+  }
+  // the first A1 step is made of very frequent words (core lexicon)
+  assert.ok(path.A1[0].words.every((w) => w.core && w.rank < 600), path.A1[0].words.map((w) => w.en).join(", "));
+});

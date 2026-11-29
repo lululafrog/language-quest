@@ -51,6 +51,7 @@ export function hueOf(u?: Universe) {
 
 /** Progress line for a universe or sub-theme: "12 consolidés · 4 à réviser · 230 à découvrir". */
 export function CountsLine({ c, className }: { c: Counts; className?: string }) {
+  if (!c.discovered) return <p className={cx("text-xs text-muted", className)}>Pas encore commencé</p>;
   return (
     <p className={cx("text-xs text-muted", className)}>
       <span className="font-semibold text-fg">{c.consolidated}</span> appris
@@ -60,8 +61,6 @@ export function CountsLine({ c, className }: { c: Counts; className?: string }) 
           <span className="font-semibold text-coral-600 dark:text-coral-400">{c.toReview}</span> à réviser
         </>
       )}
-      {" · "}
-      {c.toDiscover} à découvrir
     </p>
   );
 }

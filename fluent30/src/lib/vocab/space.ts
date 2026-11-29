@@ -12,6 +12,7 @@ import { loadFullLexicon, type LexEntry } from "./lexicon-full";
 import { cardLevel } from "./words";
 import { UNIVERSES, universesOf } from "./universes";
 import { COLLECTIONS, collectionWords, collectionById, type VocabCollection } from "./collections";
+import { buildPath, findStep, STEP_DONE_RATIO, type Path, type PathStep } from "./path";
 
 export interface Space {
   lex: LexEntry[];
@@ -253,6 +254,8 @@ export interface SessionOpts {
   level?: Cefr;
   /** only the learner's own words (added manually, from books, photos, lessons…) */
   own?: boolean;
+  /** a step of the guided path ("A1:3") */
+  path?: string;
   /** restrict to some formats (the learner's preference) */
   formats?: CardFormat[];
   speechAvailable?: boolean;
@@ -318,6 +321,7 @@ export async function buildSession(opts: SessionOpts): Promise<BuiltSession> {
   const sp = await loadSpace();
   const db = getDb();
   const images = new Map((await db.images.toArray()).map((i) => [i.key, i.data]));
+  if (opts.path) return buildPathSession(sp, opts, images);
   const col = opts.collection ? collectionById(opts.collection) : undefined;
   const colSet = col ? new Set(collectionWords(col, sp.lex).map((e) => e.lemma)) : null;
   const levelOk = (l: Cefr) => !opts.level || l === opts.level;
@@ -395,6 +399,83 @@ export async function buildSession(opts: SessionOpts): Promise<BuiltSession> {
     for (const e of picked) cards.push({ key: `lex:${e.lemma}`, item: itemFromLex(e), entry: e, cat: e.cat, skill: "recognition", format: "discover", isNew: true });
   }
   return { cards: opts.mode === "new" ? cards : interleave(cards), nothingToReview: (opts.mode === "review" || opts.mode === "difficult") && cards.length === 0, dueCount: due.length };
+}
+
+/** Session for one step of the guided path: the step's words not found yet (in usefulness order), then those to review. */
+function buildPathSession(sp: Space, opts: SessionOpts, images: Map<string, string>): BuiltSession {
+  const step = findStep(buildPath(sp.lex), opts.path!);
+  if (!step) return { cards: [], nothingToReview: false, dueCount: 0 };
+  const fresh: SessionCard[] = [];
+  const again: SessionCard[] = [];
+  for (const e of step.words) {
+    const w = sp.byLemma.get(e.lemma);
+    if (!w) {
+      fresh.push({ key: `lex:${e.lemma}`, item: itemFromLex(e), entry: e, cat: e.cat, skill: "recognition", format: "discover", isNew: true });
+      continue;
+    }
+    const learned = isLearned(w);
+    if (learned && w.status !== "review" && reviewPriority(w, sp.now) < 2) continue; // known and not due: no artificial review
+    const item = itemFromCard(w.card);
+    const cat = w.card.cat ?? e.cat;
+    const skill = w.status === "new" ? "recognition" : pickReviewSkill(w.states, cat);
+    const image = w.card.imageKey ? images.get(w.card.imageKey) : undefined;
+    again.push({ key: w.card.id, item, entry: e, cat, skill, format: w.status === "new" ? "discover" : formatFor(skill, item, cat, opts, !!image), isNew: w.status === "new", image });
+  }
+  const cards = interleave([...again.slice(0, Math.ceil(opts.size / 2)), ...fresh].slice(0, opts.size));
+  return { cards, nothingToReview: false, dueCount: again.length };
+}
+
+/** A word counts as "learned" in the path once it has been found at least once (any activity). */
+export function isLearned(w: WordData): boolean {
+  return w.logs.some((l) => l.rating >= 3);
+}
+
+export interface StepProgress {
+  step: PathStep;
+  learned: number;
+  consolidated: number;
+  done: boolean;
+}
+
+export interface PathProgress {
+  path: Path;
+  levels: Record<Cefr, { steps: StepProgress[]; learned: number; total: number; current: number; done: boolean }>;
+}
+
+export function pathProgress(sp: Space): PathProgress {
+  const path = buildPath(sp.lex);
+  const levels = {} as PathProgress["levels"];
+  for (const [level, steps] of Object.entries(path) as [Cefr, PathStep[]][]) {
+    const sps = steps.map((st) => {
+      let learned = 0;
+      let consolidated = 0;
+      for (const e of st.words) {
+        const w = sp.byLemma.get(e.lemma);
+        if (!w) continue;
+        if (isLearned(w)) learned++;
+        if (isConsolidated(w.status)) consolidated++;
+      }
+      return { step: st, learned, consolidated, done: learned >= Math.ceil(st.words.length * STEP_DONE_RATIO) };
+    });
+    const current = sps.findIndex((x) => !x.done);
+    levels[level] = {
+      steps: sps,
+      learned: sps.reduce((a, x) => a + x.learned, 0),
+      total: sps.reduce((a, x) => a + x.step.words.length, 0),
+      current: current < 0 ? sps.length : current,
+      done: current < 0,
+    };
+  }
+  return { path, levels };
+}
+
+/** Level shown first in the path: the learner's level, or an earlier level still clearly unfinished. */
+export function pathStartLevel(pp: PathProgress, learnerLevel: Cefr): Cefr {
+  const order: Cefr[] = ["A1", "A2", "B1", "B2", "C1"];
+  const li = order.indexOf(learnerLevel);
+  // an earlier level less than half done comes first (the most useful words before the rarer ones)
+  for (let i = 0; i < li; i++) if (pp.levels[order[i]].learned < pp.levels[order[i]].total * 0.5) return order[i];
+  return order.slice(li).find((l) => !pp.levels[l].done) ?? learnerLevel;
 }
 
 /** Spread new words between reviews (a block of new words is harder to retain). */

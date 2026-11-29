@@ -14,6 +14,10 @@ import { UNIVERSES } from "@/lib/vocab/universes";
 import { collectionsProgress, gardenStage, GARDEN_STAGES, isConsolidated, libraryRows, newGardenStages, recordCollections, weekProgress, type LibraryRow } from "@/lib/vocab/space";
 import { reviewPriority } from "@/lib/vocab/engine";
 import { checkEarnedItems } from "@/lib/game";
+import { PathCard } from "@/components/vocab/PathCard";
+import { pathProgress, pathStartLevel } from "@/lib/vocab/space";
+import { getLevelState } from "@/lib/vocab/engine";
+import type { Cefr } from "@/lib/types";
 
 const MILESTONES = [100, 250, 500, 1000, 2500, 5000];
 const REWARD: Record<number, string> = { 100: "un carnet de mots en lin", 250: "un pendentif boussole", 500: "un panama du polyglotte", 1000: "une montre à gousset", 2500: "un trench d'explorateur", 5000: "une grande carte murale" };
@@ -25,6 +29,11 @@ export default function VocabHome() {
   const [week, setWeek] = useState<Awaited<ReturnType<typeof weekProgress>> | null>(null);
   const [grown, setGrown] = useState<{ universe: string; stage: number }[]>([]);
   const [fresh, setFresh] = useState<string[]>([]);
+  const pp = useMemo(() => (data ? pathProgress(data.sp) : null), [data]);
+  const [pathLevel, setPathLevel] = useState<Cefr | null>(null);
+  useEffect(() => {
+    if (pp) getLevelState().then((s) => setPathLevel(pathStartLevel(pp, s.level)));
+  }, [pp]);
 
   useEffect(() => {
     if (!data) return;
@@ -71,9 +80,11 @@ export default function VocabHome() {
       <header className="mb-5">
         <h1 className="t-display">Vocabulaire</h1>
         <p className="mt-1 text-sm text-muted">
-          {today.consolidated} mot{today.consolidated > 1 ? "s" : ""} appris sur {stats.all.total.toLocaleString("fr-FR")} dans ta bibliothèque d&apos;anglais
+          {today.consolidated > 0 ? `${today.consolidated} mot${today.consolidated > 1 ? "s" : ""} bien retenu${today.consolidated > 1 ? "s" : ""}. Une étape à la fois.` : "Une étape à la fois : les mots les plus utiles d'abord."}
         </p>
       </header>
+
+      {pp && pathLevel && <div className="mb-4"><PathCard pp={pp} level={pathLevel} /></div>}
 
       {msgs.length > 0 && (
         <div className="mb-4 space-y-2">
@@ -83,19 +94,15 @@ export default function VocabHome() {
         </div>
       )}
 
-      {/* three main actions */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Link href="/vocab/session?mode=new" className="group rounded-3xl bg-ink-700 p-4 text-white shadow-md transition hover:-translate-y-0.5 active:scale-[0.99]">
-          <p className="font-display text-lg font-semibold">Apprendre de nouveaux mots</p>
-          <p className="mt-1 text-sm text-white/75">À ton niveau et selon tes univers</p>
-        </Link>
-        <Link href={today.due.length ? "/vocab/session?mode=review" : "/vocab/session?mode=new"} className="group rounded-3xl border border-line bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 active:scale-[0.99]">
+      {/* the other two main actions (learning new words = the path above) */}
+      <div className="grid grid-cols-2 gap-3">
+        <Link href={today.due.length ? "/vocab/play?mode=review&size=10" : "/vocab/session?mode=review"} className="rounded-3xl border border-line bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 active:scale-[0.99]">
           <p className="font-display text-lg font-semibold">Réviser mes mots</p>
-          <p className="mt-1 text-sm text-muted">{today.due.length ? `${today.due.length} mot${today.due.length > 1 ? "s" : ""} à revoir aujourd'hui` : "Rien à réviser : tout est à jour"}</p>
+          <p className="mt-1 text-sm text-muted">{today.due.length ? `${today.due.length} à revoir aujourd'hui` : "Tout est à jour"}</p>
         </Link>
-        <a href="#explorer" className="group rounded-3xl border border-line bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 active:scale-[0.99]">
+        <a href="#explorer" className="rounded-3xl border border-line bg-surface p-4 shadow-sm transition hover:-translate-y-0.5 active:scale-[0.99]">
           <p className="font-display text-lg font-semibold">Explorer un univers</p>
-          <p className="mt-1 text-sm text-muted">Carte mentale, univers illustrés ou bibliothèque</p>
+          <p className="mt-1 text-sm text-muted">À ton rythme, par thème</p>
         </a>
       </div>
       <p className="mt-2 text-center">
