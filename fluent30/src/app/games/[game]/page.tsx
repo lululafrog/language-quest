@@ -81,7 +81,7 @@ export default function GamePage() {
     <EmptyState icon="📭" title={t("Pas encore assez de mots pour ce jeu", "Not enough words for this game yet")}>
       {t("Apprends quelques nouveaux mots, puis reviens jouer.", "Learn a few new words, then come back.")}
       <div className="mt-4">
-        <LinkButton href="/learn">{t("Nouveaux mots", "New words")}</LinkButton>
+        <LinkButton href="/vocab/next">{t("Nouveaux mots", "New words")}</LinkButton>
       </div>
     </EmptyState>
   );

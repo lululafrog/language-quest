@@ -176,7 +176,7 @@ export default function PlacementTest() {
           <p className="mt-3 text-sm">{t(`Grammaire : ${Math.round(result.grammar * 100)} %`, `Grammar: ${Math.round(result.grammar * 100)}%`)}</p>
           {result.falseAlarm > 0.25 && <p className="mt-2 text-sm text-coral-600">{t("Tu as indiqué connaître plusieurs mots inventés : le score a été corrigé à la baisse.", "You claimed several fake words: the score was adjusted down.")}</p>}
           <p className="mt-3 text-sm text-mint-600">{t(`${result.markedKnown} mots marqués comme déjà connus : ils ne te seront pas proposés comme nouveaux mots.`, `${result.markedKnown} words marked as known.`)}</p>
-          <Button className="mt-4 w-full" onClick={() => router.push("/learn")}>{t("Apprendre mes premiers mots", "Learn my first words")}</Button>
+          <Button className="mt-4 w-full" onClick={() => router.push("/vocab/next")}>{t("Apprendre mes premiers mots", "Learn my first words")}</Button>
         </Panel>
       )}
     </div>

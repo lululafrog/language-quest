@@ -221,7 +221,7 @@ export function EndScreen({ gameId, result, onReplay, mode, onChangeMode }: { ga
             ))}
           </ul>
           {result.missed.some((m) => m.cardId) && (
-            <LinkButton href="/review" variant="outline" size="sm" className="mt-3">
+            <LinkButton href="/vocab/play?mode=review&size=10" variant="outline" size="sm" className="mt-3">
               {t("Réviser maintenant", "Review now")}
             </LinkButton>
           )}

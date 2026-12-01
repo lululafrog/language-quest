@@ -58,6 +58,7 @@ export default function Play() {
       sub: params.get("sub") || undefined,
       collection: params.get("collection") || undefined,
       path: params.get("path") || undefined,
+      cards: params.get("cards")?.split(",").filter(Boolean) || undefined,
       level: (params.get("level") as Cefr) || undefined,
       own: params.get("own") === "1",
       formats: (params.get("formats")?.split(",").filter(Boolean) as CardFormat[]) || undefined,

@@ -256,6 +256,8 @@ export interface SessionOpts {
   own?: boolean;
   /** a step of the guided path ("A1:3") */
   path?: string;
+  /** specific learner cards (photo album, old links): reviewed whatever their due date */
+  cards?: string[];
   /** restrict to some formats (the learner's preference) */
   formats?: CardFormat[];
   speechAvailable?: boolean;
@@ -322,6 +324,18 @@ export async function buildSession(opts: SessionOpts): Promise<BuiltSession> {
   const db = getDb();
   const images = new Map((await db.images.toArray()).map((i) => [i.key, i.data]));
   if (opts.path) return buildPathSession(sp, opts, images);
+  if (opts.cards?.length) {
+    const ids = new Set(opts.cards);
+    const chosen = sp.words.filter((w) => ids.has(w.card.id)).slice(0, opts.size);
+    const cards: SessionCard[] = chosen.map((w) => {
+      const item = itemFromCard(w.card);
+      const cat = w.card.cat ?? "word";
+      const skill = w.status === "new" ? "recognition" : pickReviewSkill(w.states, cat);
+      const image = w.card.imageKey ? images.get(w.card.imageKey) : undefined;
+      return { key: w.card.id, item, cat, skill, format: w.status === "new" ? "discover" : formatFor(skill, item, cat, opts, !!image), isNew: w.status === "new", image };
+    });
+    return { cards, nothingToReview: false, dueCount: cards.length };
+  }
   const col = opts.collection ? collectionById(opts.collection) : undefined;
   const colSet = col ? new Set(collectionWords(col, sp.lex).map((e) => e.lemma)) : null;
   const levelOk = (l: Cefr) => !opts.level || l === opts.level;

@@ -164,7 +164,7 @@ function buildIndex(): Doc[] {
           kind: "expression",
           id: `${theme}-${i}`,
           title: it.en,
-          href: `/learn?theme=${encodeURIComponent(theme)}`,
+          href: `/learn?theme=${encodeURIComponent(theme)}`, // redirects to the matching vocabulary universe
           summary: `${it.fr}${it.ex ? ` · ${it.ex}` : ""}`,
           keywords: [theme],
           pieces: [it.fr, it.ex ?? "", it.exFr ?? ""],

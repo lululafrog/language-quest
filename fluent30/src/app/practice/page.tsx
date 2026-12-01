@@ -55,7 +55,7 @@ export default function PracticePage() {
           <ListRow href="/pronunciation" icon={<Icon name="mic" size={20} />} title={t("Prononciation", "Pronunciation")} subtitle={t("Les pièges des francophones", "French speakers' traps")} />
           <ListRow href="/camera" icon={<Icon name="camera" size={20} />} title={t("Traduction par l'appareil photo", "Camera translation")} subtitle={t("Vise un texte anglais, lis-le en français", "Point at English text, read it in French")} />
           <ListRow href="/translate" icon={<Icon name="translate" size={20} />} title={t("Traducteur", "Translator")} subtitle={t("Comprendre un message et y répondre", "Understand a message and reply")} />
-          <ListRow href="/cards" icon={<Icon name="flashcards" size={20} />} title={t("Mes cartes", "My cards")} subtitle={o ? t(`${o.totalCards} cartes`, `${o.totalCards} cards`) : undefined} />
+          <ListRow href="/cards" icon={<Icon name="flashcards" size={20} />} title={t("Mes mots", "My words")} subtitle={o ? t(`${o.totalCards} mots · recherche et filtres`, `${o.totalCards} words`) : undefined} />
           <ListRow href="/cards/add" icon={<Icon name="plus" size={20} />} title={t("Ajouter un mot", "Add a word")} subtitle={t("Mot, phrase ou capture d'écran", "Word, sentence or screenshot")} />
         </ListGroup>
       </details>

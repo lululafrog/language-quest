@@ -85,7 +85,7 @@ export function QuestionGame({ gameId, questions: initial, notice, timeLimit, on
         <EmptyState icon="📭" title={t("Pas assez de contenu pour ce jeu", "Not enough content for this game")}>
           {t("Ajoute quelques mots à tes flashcards pour commencer.", "Add a few words to your flashcards to start.")}
           <div className="mt-4">
-            <LinkButton href="/learn">{t("Découvrir des mots", "Learn words")}</LinkButton>
+            <LinkButton href="/vocab/next">{t("Découvrir des mots", "Learn words")}</LinkButton>
           </div>
         </EmptyState>
       </div>

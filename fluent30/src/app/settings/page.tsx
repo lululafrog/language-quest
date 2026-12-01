@@ -236,7 +236,7 @@ function PersonalContentPanel() {
 
 // Pages warmed for offline use: loading each one once in a hidden frame lets the service worker store
 // the page and the code it needs. User data (cards, reviews, progress, opened books) is already on the device.
-const OFFLINE_ROUTES = ["/", "/cours", "/cours/fiches", "/review", "/learn", "/cards", "/games", "/verbs", "/verbs/irregular", "/grammar", "/basics", "/courses", "/library", "/practice", "/world", "/profile", "/stats", "/translate"];
+const OFFLINE_ROUTES = ["/", "/cours", "/cours/fiches", "/vocab", "/vocab/path", "/vocab/play", "/camera", "/games", "/verbs", "/verbs/irregular", "/grammar", "/basics", "/courses", "/library", "/practice", "/world", "/profile", "/stats", "/translate"];
 
 function OfflinePanel() {
   const [state, setState] = useState<{ running: boolean; done: number; ok: number; total: number } | null>(null);

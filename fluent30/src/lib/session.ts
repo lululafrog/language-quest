@@ -10,7 +10,7 @@ import { dueLessonReviews, lastStartedLesson, lessonProgressMap, nextPathLesson 
 import type { DailySession, Settings } from "./types";
 
 export type PlanMinutes = 5 | 10 | 15 | 20 | 30 | 60;
-export type PlanStepKind = "review" | "lesson" | "lesson-review" | "practice" | "reading" | "listening" | "conversation" | "new-words";
+export type PlanStepKind = "review" | "lesson" | "lesson-review" | "practice" | "reading" | "listening" | "conversation" | "new-words" | "mission";
 
 export interface PlanStep {
   id: string;
@@ -31,8 +31,8 @@ export interface DailyPlan {
   steps: PlanStep[];
   createdAt: number;
   /** activity counters when the plan was built, used to tick steps objectively */
-  base: { games: number; chatMessages: number; readingWords: number; reviews: number; newWords: number };
-  version: 2;
+  base: { games: number; chatMessages: number; readingWords: number; reviews: number; newWords: number; missions: number };
+  version: 3;
   updatedAt: number;
 }
 
@@ -85,6 +85,7 @@ const LABELS: Record<PlanStepKind, [string, string]> = {
   lesson: ["Nouveau cours", "New lesson"],
   "lesson-review": ["Révision d'un cours", "Lesson review"],
   practice: ["Pratique ciblée", "Targeted practice"],
+  mission: ["Mission du monde", "World mission"],
   reading: ["Lecture", "Reading"],
   listening: ["Écoute", "Listening"],
   conversation: ["Conversation", "Conversation"],
@@ -111,7 +112,7 @@ export async function buildDailyPlan(minutes: PlanMinutes, opts: PlanOptions = {
   const db = getDb();
   const today = todayKey();
   const existing = (await db.sessions.get(today)) as unknown as DailyPlan | undefined;
-  if (existing && existing.version === 2 && existing.minutes === minutes && !opts.force) return refreshPlanProgress();
+  if (existing && existing.version === 3 && existing.minutes === minutes && !opts.force) return refreshPlanProgress();
 
   const settings: Settings = await getSettings();
   const immersion = opts.immersion ?? settings.immersion;
@@ -177,15 +178,32 @@ export async function buildDailyPlan(minutes: PlanMinutes, opts: PlanOptions = {
     else merged.push([k, m]);
   }
 
+  // At most 3 activities a day (simple to follow): keep the most useful, give their time to the kept ones.
+  const PRIORITY: PlanStepKind[] = ["review", "new-words", "lesson", "lesson-review", "practice", "mission", "reading", "listening", "conversation"];
+  if (merged.length > 3) {
+    const kept = [...merged].sort((a, b) => PRIORITY.indexOf(a[0]) - PRIORITY.indexOf(b[0])).slice(0, 3);
+    const extra = merged.filter((x) => !kept.includes(x)).reduce((a, x) => a + x[1], 0);
+    kept.forEach((x, i) => (x[1] += Math.floor(extra / 3) + (i < extra % 3 ? 1 : 0)));
+    merged.splice(0, merged.length, ...merged.filter((x) => kept.includes(x)));
+  }
+  // no targeted weak point and no goal module: a world mission is more motivating than random mini-games
+  const mission = await nextWorldMission(settings.homeDestination);
+  const practiceSlot = merged.find(([k]) => k === "practice");
+  if (practiceSlot && !weak.length && !theme && mission) practiceSlot[0] = "mission";
+
   // 2. Fill each block with concrete content.
   const steps: PlanStep[] = merged.map(([kind, m], i) => {
     const id = `${kind}-${i}`;
     const base = { id, kind, minutes: m, done: false };
     switch (kind) {
       case "review":
-        return { ...base, title: L(kind), subtitle: immersion ? `${o.dueNow} cards due` : `${o.dueNow} carte${o.dueNow > 1 ? "s" : ""} à revoir`, href: "/review" };
+        return { ...base, title: L(kind), subtitle: immersion ? `${o.dueNow} cards due` : `${o.dueNow} mot${o.dueNow > 1 ? "s" : ""} à revoir`, href: `/vocab/play?mode=review&size=${Math.min(30, Math.max(5, m * 3))}` };
       case "new-words":
-        return { ...base, title: L(kind), subtitle: immersion ? `${Math.max(0, dailyNewWords - o.newToday)} left today` : `Encore ${Math.max(0, dailyNewWords - o.newToday)} aujourd'hui`, href: "/learn" };
+        return { ...base, title: immersion ? "Vocabulary path" : "Mon parcours de vocabulaire", subtitle: immersion ? "Next step: the most useful words" : "Étape suivante : les mots les plus utiles", href: "/vocab/next" };
+      case "mission":
+        return mission
+          ? { ...base, title: L(kind), subtitle: `${mission.dest} · ${mission.title}`, href: `/world/mission/${mission.id}` }
+          : { ...base, title: L(kind), subtitle: immersion ? "Explore the world" : "Explore le monde", href: "/world" };
       case "lesson":
         if (next) return { ...base, title: L(kind), subtitle: `${next.level} · ${next.title}`, href: `/cours/${next.id}`, lessonId: next.id };
         return { ...base, title: L(kind), subtitle: immersion ? "Choose a lesson" : "Choisis un cours", href: "/cours" };
@@ -218,12 +236,27 @@ export async function buildDailyPlan(minutes: PlanMinutes, opts: PlanOptions = {
     minutes,
     steps,
     createdAt: Date.now(),
-    base: { games: act?.games ?? 0, chatMessages: act?.chatMessages ?? 0, readingWords: act?.readingWords ?? 0, reviews: act?.reviews ?? 0, newWords: act?.newWords ?? 0 },
-    version: 2,
+    base: { games: act?.games ?? 0, chatMessages: act?.chatMessages ?? 0, readingWords: act?.readingWords ?? 0, reviews: act?.reviews ?? 0, newWords: act?.newWords ?? 0, missions: await db.missions.where("status").equals("done").count() },
+    version: 3,
     updatedAt: Date.now(),
   };
   await db.sessions.put(plan as unknown as DailySession);
   return refreshPlanProgress();
+}
+
+/** Next mission of the learner's home destination (or of the first destination with missions left). */
+async function nextWorldMission(home?: string): Promise<{ id: string; title: string; dest: string } | null> {
+  const { DESTINATIONS_CONTENT } = await import("./atlas/destinations");
+  const { LEGACY_DEST } = await import("./atlas/legacy");
+  const { getCatalog } = await import("./atlas/catalog");
+  const done = new Set((await getDb().missions.where("status").equals("done").toArray()).map((m) => m.id));
+  const homeId = home ? (LEGACY_DEST[home] ?? home) : undefined;
+  const order = [...DESTINATIONS_CONTENT].sort((a, b) => (a.id === homeId ? -1 : b.id === homeId ? 1 : 0));
+  for (const d of order) {
+    const m = d.missions.find((x) => !done.has(x.id));
+    if (m) return { id: m.id, title: m.title, dest: getCatalog(d.id)?.nameFr ?? d.id };
+  }
+  return null;
 }
 
 /** Re-check each step against real activity and tick what is objectively done. Never unticks. */
@@ -231,7 +264,7 @@ export async function refreshPlanProgress(): Promise<DailyPlan> {
   const db = getDb();
   const today = todayKey();
   const plan = (await db.sessions.get(today)) as unknown as DailyPlan | undefined;
-  if (!plan || plan.version !== 2) return buildDailyPlan(((await getSettings()).sessionMinutes ?? 15) as PlanMinutes);
+  if (!plan || plan.version !== 3) return buildDailyPlan(((await getSettings()).sessionMinutes ?? 15) as PlanMinutes);
   const [settings, act, lessons, games, dueNow] = await Promise.all([
     getSettings(),
     db.activity.get(today),
@@ -239,6 +272,7 @@ export async function refreshPlanProgress(): Promise<DailyPlan> {
     db.games.where("at").aboveOrEqual(plan.createdAt).toArray(),
     db.srs.where("due").belowOrEqual(Date.now()).count(),
   ]);
+  const missionsDone = await db.missions.where("status").equals("done").count();
   const doneToday = (id?: string) => {
     const p = id ? lessons.get(id) : undefined;
     return !!p && p.lastAt >= plan.createdAt - 60_000 && p.lastAt >= new Date(today + "T00:00:00").getTime();
@@ -263,6 +297,9 @@ export async function refreshPlanProgress(): Promise<DailyPlan> {
       case "practice":
         ok = s.lessonId ? doneToday(s.lessonId) : played;
         break;
+      case "mission":
+        ok = missionsDone > plan.base.missions;
+        break;
       case "reading":
         ok = (act?.readingWords ?? 0) - plan.base.readingWords >= s.minutes * 80;
         break;
@@ -285,7 +322,7 @@ export async function refreshPlanProgress(): Promise<DailyPlan> {
 /** Today's plan if it exists (any version), without building one. */
 export async function getTodayPlan(): Promise<DailyPlan | undefined> {
   const p = (await getDb().sessions.get(todayKey())) as unknown as DailyPlan | undefined;
-  return p && p.version === 2 ? p : undefined;
+  return p && p.version === 3 ? p : undefined;
 }
 
 // ---------- Backward-compatible API (used by /session) ----------

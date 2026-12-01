@@ -178,7 +178,7 @@ export default function PeriodicTest() {
               );
             })}
           </ul>
-          <div className="mt-5 flex gap-2"><Button onClick={() => router.push("/stats")}>{t("Voir mes statistiques", "See statistics")}</Button><Button variant="outline" onClick={() => router.push("/review")}>{t("Réviser", "Review")}</Button></div>
+          <div className="mt-5 flex gap-2"><Button onClick={() => router.push("/stats")}>{t("Voir mes statistiques", "See statistics")}</Button><Button variant="outline" onClick={() => router.push("/vocab/play?mode=review&size=20")}>{t("Réviser", "Review")}</Button></div>
         </Panel>
       )}
     </div>

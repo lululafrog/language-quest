@@ -17,11 +17,11 @@ import { CoinIcon } from "@/components/game/Coin";
 
 const KIND_ICON: Record<string, IconName> = {
   review: "review", "new-words": "sparkle", lesson: "course", "lesson-review": "course", practice: "game", reading: "book",
-  listening: "headphones", conversation: "chat",
+  listening: "headphones", conversation: "chat", mission: "globe",
 };
 const KIND_LABEL: Record<string, string> = {
   review: "Révision", "new-words": "Nouveaux mots", lesson: "Nouveau cours", "lesson-review": "Révision de cours", practice: "Pratique ciblée",
-  reading: "Lecture", listening: "Écoute", conversation: "Conversation",
+  reading: "Lecture", listening: "Écoute", conversation: "Conversation", mission: "Monde",
 };
 const DURATIONS: PlanMinutes[] = [5, 10, 15, 20, 30];
 const DAY = 86_400_000;
@@ -129,9 +129,16 @@ export default function Home() {
           <path d="M50 14 58 50 50 86 42 50Z" fill="currentColor" />
         </svg>
         <p className="text-xs font-semibold uppercase tracking-wider text-white/60">
-          {main ? t("Activité principale", "Main activity") : t("Ton programme du jour", "Today's plan")}
-          {steps.length > 0 && <span className="ml-2 tabular-nums text-white/45">{done}/{steps.length}</span>}
+          {t("Mon plan du jour", "Today's plan")}
+          {steps.length > 0 && <span className="ml-2 tabular-nums text-white/45">{t(`activité ${Math.min(done + 1, steps.length)} sur ${steps.length}`, `activity ${Math.min(done + 1, steps.length)} of ${steps.length}`)}</span>}
         </p>
+        {steps.length > 1 && (
+          <div className="mt-3 flex gap-1.5" aria-hidden>
+            {steps.map((x) => (
+              <span key={x.id} className={cx("h-1.5 flex-1 rounded-full", x.done ? "bg-mint-300" : x === main ? "bg-white" : "bg-white/25")} />
+            ))}
+          </div>
+        )}
         {building && !steps.length ? (
           <div className="mt-3 h-24 animate-pulse rounded-2xl bg-white/10" />
         ) : main ? (
@@ -164,7 +171,7 @@ export default function Home() {
       {/* Optional activities of the plan */}
       {others.length > 0 && (
         <div className="mt-3 rounded-3xl border border-line/70 bg-surface p-2 card-shadow">
-          <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t("Aussi au programme", "Also on the plan")}</p>
+          <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted">{t("Ensuite", "Next")}</p>
           <ol className={cx(building && "opacity-60")}>
             {others.map((step) => (
               <li key={step.id} className="flex items-center gap-3 rounded-2xl px-2 py-1.5">
@@ -210,13 +217,13 @@ export default function Home() {
       {/* Resume */}
       <SectionHeader title={t("Reprendre", "Pick up")} />
       <ListGroup>
-        {lesson ? (
+        {lesson && steps.some((x) => x.lessonId === lesson.id) ? null : lesson ? (
           <ListRow href={`/cours/${lesson.id}`} icon={<Icon name="course" size={20} />} title={lesson.title} subtitle={t(`Cours ${lesson.level} · ${lesson.minutes} min`, `Course ${lesson.level} · ${lesson.minutes} min`)} />
         ) : (
           <ListRow href="/cours" icon={<Icon name="course" size={20} />} title={t("Le parcours A1 → C1", "The A1 → C1 path")} subtitle={t("Choisis ta prochaine leçon", "Pick your next lesson")} />
         )}
         <ListRow
-          href="/review"
+          href={o.dueNow ? "/vocab/play?mode=review&size=10" : "/vocab"}
           tone={o.dueNow ? "coral" : "mint"}
           icon={<Icon name="review" size={20} />}
           title={o.dueNow ? t(`${o.dueNow} mots à réviser`, `${o.dueNow} words to review`) : t("Aucun mot à réviser", "No words to review")}

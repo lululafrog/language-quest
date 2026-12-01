@@ -76,14 +76,14 @@ export interface Quest {
 type QuestDef = Omit<Quest, "progress" | "target"> & { target: number; value: (d: DayActivity | undefined) => number; needsAI?: boolean };
 
 const QUEST_POOL: QuestDef[] = [
-  { id: "reviews", fr: "Réviser 20 cartes", en: "Review 20 cards", emoji: "🔁", target: 20, reward: 30, href: "/review", value: (d) => d?.reviews ?? 0 },
+  { id: "reviews", fr: "Réviser 20 cartes", en: "Review 20 cards", emoji: "🔁", target: 20, reward: 30, href: "/vocab/play?mode=review&size=20", value: (d) => d?.reviews ?? 0 },
   { id: "game", fr: "Jouer à 2 mini-jeux", en: "Play 2 mini-games", emoji: "🎮", target: 2, reward: 25, href: "/games", value: (d) => d?.games ?? 0 },
   { id: "reading", fr: "Lire 300 mots en anglais", en: "Read 300 English words", emoji: "📖", target: 300, reward: 30, href: "/library", value: (d) => d?.readingWords ?? 0 },
   { id: "grammar", fr: "Faire 8 exercices de grammaire", en: "Do 8 grammar exercises", emoji: "✍️", target: 8, reward: 30, href: "/grammar", value: (d) => d?.grammarExercises ?? 0 },
   { id: "time", fr: "Apprendre pendant 10 minutes", en: "Study for 10 minutes", emoji: "⏱️", target: 600, reward: 25, href: "/session", value: (d) => d?.seconds ?? 0 },
   { id: "chat", fr: "Envoyer 6 messages en anglais", en: "Send 6 messages in English", emoji: "💬", target: 6, reward: 35, href: "/chat", value: (d) => d?.chatMessages ?? 0, needsAI: true },
   { id: "around", fr: "Nommer 5 choses autour de toi en anglais", en: "Name 5 things around you in English", emoji: "👀", target: 5, reward: 35, href: "/around", value: (d) => d?.around ?? 0 },
-  { id: "correct", fr: "Donner 25 bonnes réponses", en: "Get 25 right answers", emoji: "🎯", target: 25, reward: 30, href: "/review", value: (d) => d?.correct ?? 0 },
+  { id: "correct", fr: "Donner 25 bonnes réponses", en: "Get 25 right answers", emoji: "🎯", target: 25, reward: 30, href: "/vocab/play?mode=review&size=20", value: (d) => d?.correct ?? 0 },
 ];
 
 function seededPick<T>(arr: T[], n: number, seed: string): T[] {
@@ -101,7 +101,7 @@ function seededPick<T>(arr: T[], n: number, seed: string): T[] {
 /** Today's quests: always "new words", plus 3 rotating quests (same for the whole day). */
 export function dailyQuests(day: DayActivity | undefined, dailyNewWords: number, aiAvailable: boolean, date = todayKey()): Quest[] {
   const pool = QUEST_POOL.filter((q) => aiAvailable || !q.needsAI);
-  const base: Quest = { id: "new", fr: `Apprendre ${dailyNewWords} nouveaux mots`, en: `Learn ${dailyNewWords} new words`, emoji: "✨", target: dailyNewWords, progress: Math.min(dailyNewWords, day?.newWords ?? 0), reward: 40, href: "/learn" };
+  const base: Quest = { id: "new", fr: `Apprendre ${dailyNewWords} nouveaux mots`, en: `Learn ${dailyNewWords} new words`, emoji: "✨", target: dailyNewWords, progress: Math.min(dailyNewWords, day?.newWords ?? 0), reward: 40, href: "/vocab/next" };
   return [base, ...seededPick(pool, 3, date).map((q) => ({ id: q.id, fr: q.fr, en: q.en, emoji: q.emoji, target: q.target, reward: q.reward, href: q.href, progress: Math.min(q.target, q.value(day)) }))];
 }
 
