@@ -5,7 +5,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSettings } from "@/hooks/useSettings";
 import { useT } from "@/hooks/useT";
 import { saveSettings } from "@/lib/db";
-import { CEFR_LEVELS, LEVEL_INFO, SHEETS, THEME_MODULES, lessonsOfLevel, type CefrLevel, type Lesson } from "@/lib/curriculum";
+import { CEFR_LEVELS, LEVEL_INFO, SHEETS, THEME_MODULES, getLesson, lessonsOfLevel, type CefrLevel, type Lesson } from "@/lib/curriculum";
+import { FavoriteHeart } from "@/components/lesson/FavoriteHeart";
 import { lessonProgressMap, levelProgress, nextPathLesson } from "@/lib/curriculum/progress";
 import { EmptyState, LinkButton, ListGroup, ListRow, Panel, ProgressBar, SectionHeader, cx } from "@/components/ui";
 import { Icon } from "@/components/icons";
@@ -32,6 +33,13 @@ export default function CoursHub() {
     else units.push({ unit: l.unit, lessons: [l] });
   }
   const lp = progress?.[level] ?? { done: 0, total: lessons.length };
+  const favLessons = (s.favoriteLessons ?? []).map((id) => getLesson(id)).filter((l): l is Lesson => !!l);
+  const favByLevel = [...CEFR_LEVELS, "theme" as const]
+    .map((lv) => ({
+      level: lv,
+      items: favLessons.filter((l) => (lv === "theme" ? l.kind === "theme" : l.kind !== "theme" && l.level === lv)).sort((a, b) => a.order - b.order),
+    }))
+    .filter((g) => g.items.length);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -39,6 +47,23 @@ export default function CoursHub() {
         <h1 className="t-display">{t("Cours", "Course")}</h1>
         <p className="mt-1 text-sm text-muted">{t("Un parcours progressif : 30 % d'explication, 70 % de pratique.", "A step-by-step path: 30% explanation, 70% practice.")}</p>
       </header>
+
+      {/* Favourite lessons, by level (quick access to their summary) */}
+      {favLessons.length > 0 && (
+        <section className="mb-6">
+          <SectionHeader title={t("Mes cours favoris", "My favourite lessons")} subtitle={t("Touche un cours pour revoir son résumé", "Tap a lesson to see its summary")} />
+          <div className="space-y-3">
+            {favByLevel.map(({ level: lv, items }) => (
+              <div key={lv}>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{lv === "theme" ? t("Vie réelle", "Real life") : `${lv} · ${LEVEL_INFO[lv as CefrLevel].title}`}</p>
+                <div className="overflow-hidden rounded-3xl border border-line/70 bg-surface card-shadow">
+                  {items.map((l) => <LessonRow key={l.id} lesson={l} status={map?.get(l.id)?.status} href={`/cours/${l.id}?mode=summary`} sub={t("Résumé", "Summary")} />)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Level path */}
       <div className="mb-4 grid grid-cols-5 gap-1.5" role="tablist" aria-label={t("Niveau", "Level")}>
@@ -83,21 +108,9 @@ export default function CoursHub() {
         units.map((u, ui) => (
           <section key={u.unit}>
             <SectionHeader title={u.unit} subtitle={t(`Unité ${ui + 1} · ${u.lessons.length} leçon${u.lessons.length > 1 ? "s" : ""}`, `Unit ${ui + 1} · ${u.lessons.length} lesson${u.lessons.length > 1 ? "s" : ""}`)} />
-            <ListGroup>
-              {u.lessons.map((l) => {
-                const st = map?.get(l.id)?.status;
-                return (
-                  <ListRow
-                    key={l.id}
-                    href={`/cours/${l.id}`}
-                    tone={st === "done" ? "mint" : st === "started" ? "sun" : "gray"}
-                    icon={st === "done" ? <Icon name="check" size={18} strokeWidth={2.4} /> : st === "started" ? <Icon name="clock" size={18} /> : <span className="text-sm font-semibold tabular-nums">{l.order}</span>}
-                    title={l.title}
-                    subtitle={`${l.minutes} min${st === "done" ? t(" · validée", " · passed") : st === "started" ? t(" · en cours", " · in progress") : ""}`}
-                  />
-                );
-              })}
-            </ListGroup>
+            <div className="overflow-hidden rounded-3xl border border-line/70 bg-surface card-shadow">
+              {u.lessons.map((l) => <LessonRow key={l.id} lesson={l} status={map?.get(l.id)?.status} href={`/cours/${l.id}`} />)}
+            </div>
           </section>
         ))
       )}
@@ -109,14 +122,17 @@ export default function CoursHub() {
           {THEME_MODULES.map((m) => {
             const st = map?.get(m.id)?.status;
             return (
-              <Link key={m.id} href={`/cours/${m.id}`} className="card-shadow w-44 shrink-0 rounded-3xl border border-line/70 bg-surface p-4 transition hover:border-ink-300">
-                <span className="flex items-center justify-between">
-                  <Icon name="globe" size={20} className="text-ink-500" />
-                  {st === "done" && <Icon name="check" size={16} className="text-mint-500" strokeWidth={2.4} />}
-                </span>
-                <span className="mt-3 block text-[15px] font-medium leading-snug">{m.title}</span>
-                <span className="mt-1 block text-xs text-muted">{m.minutes} min</span>
-              </Link>
+              <div key={m.id} className="relative w-44 shrink-0">
+                <Link href={`/cours/${m.id}`} className="card-shadow block h-full rounded-3xl border border-line/70 bg-surface p-4 pr-10 transition hover:border-ink-300">
+                  <span className="flex items-center gap-2">
+                    <Icon name="globe" size={20} className="text-ink-500" />
+                    {st === "done" && <Icon name="check" size={16} className="text-mint-500" strokeWidth={2.4} />}
+                  </span>
+                  <span className="mt-3 block text-[15px] font-medium leading-snug">{m.title}</span>
+                  <span className="mt-1 block text-xs text-muted">{m.minutes} min</span>
+                </Link>
+                <FavoriteHeart id={m.id} title={m.title} size={20} className="absolute right-1 top-1" />
+              </div>
             );
           })}
         </div>
@@ -154,6 +170,25 @@ export default function CoursHub() {
         <ListRow href="/verbs/irregular" tone="gray" icon={<Icon name="bolt" size={20} />} title={t("Verbes irréguliers", "Irregular verbs")} />
         <ListRow href="/pronunciation" tone="gray" icon={<Icon name="mic" size={20} />} title={t("Prononciation", "Pronunciation")} />
       </ListGroup>
+    </div>
+  );
+}
+
+/** A lesson row: link to the lesson (or its summary) + heart to add it to the favourites. */
+function LessonRow({ lesson: l, status: st, href, sub }: { lesson: Lesson; status?: string; href: string; sub?: string }) {
+  const t = useT();
+  return (
+    <div className="flex items-center gap-1 border-b border-line/60 pr-1 last:border-b-0">
+      <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 transition hover:bg-surface-2/60">
+        <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl", st === "done" ? "bg-mint-100 text-mint-600 dark:bg-mint-600/20" : st === "started" ? "bg-sun-100 text-sun-700 dark:bg-sun-500/20" : "bg-surface-2 text-fg/60")}>
+          {st === "done" ? <Icon name="check" size={18} strokeWidth={2.4} /> : st === "started" ? <Icon name="clock" size={18} /> : <span className="text-sm font-semibold tabular-nums">{l.order}</span>}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 block text-[15px] font-medium leading-snug">{l.title}</span>
+          <span className="block text-xs text-muted">{sub ? `${sub} · ` : ""}{l.minutes} min{st === "done" ? t(" · validée", " · passed") : st === "started" ? t(" · en cours", " · in progress") : ""}</span>
+        </span>
+      </Link>
+      <FavoriteHeart id={l.id} title={l.title} size={20} />
     </div>
   );
 }

@@ -284,6 +284,8 @@ export interface Settings {
   lastSyncAt?: number;
   /** vocabulary level estimated from the learner's real answers in games (may differ from pathLevel) */
   vocabLevel?: { level: Cefr; down?: boolean; at: number };
+  /** favourite lessons (heart on a course): quick access to their summary, sorted by level */
+  favoriteLessons?: string[];
   /** daily reminder (funny notification in the evening if nothing was practised) */
   reminders?: { enabled: boolean; mode?: "push" | "local"; decidedAt?: number };
   /** vocabulary space: preferred view, garden on/off, favourite universes */

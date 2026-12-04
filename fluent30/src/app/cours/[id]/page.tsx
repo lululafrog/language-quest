@@ -14,8 +14,9 @@ import { speak, stopSpeaking } from "@/lib/speech";
 import { Badge, Button, EmptyState, LinkButton, Panel, ProgressBar, SpeakButton, toast, cx } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { ExerciseView, exerciseLabel, type ExerciseOutcome } from "@/components/lesson/Exercises";
+import { FavoriteHeart } from "@/components/lesson/FavoriteHeart";
 
-type Phase = "learn" | "practice" | "situation" | "done";
+type Phase = "summary" | "learn" | "practice" | "situation" | "done";
 
 const REGISTER_LABEL: Record<string, string> = { formel: "Formel", courant: "Courant", familier: "Familier", argot: "Argot" };
 
@@ -324,6 +325,88 @@ function SituationView({ lesson, onDone }: { lesson: Lesson; onDone: () => void 
 
 // ---------- Done ----------
 
+/** Quick summary of a lesson (opened from the favourites): the essentials in one screen. */
+function SummaryView({ lesson, onLearn, onPractice }: { lesson: Lesson; onLearn: () => void; onPractice: () => void }) {
+  const sheets = useMemo(() => {
+    const seen = new Set<string>();
+    return lesson.tags.flatMap((t) => sheetsForTag(t)).filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true))).slice(0, 3);
+  }, [lesson]);
+  return (
+    <div className="space-y-5 pb-10">
+      <Panel tone="highlight" className="space-y-1">
+        <p className="t-eyebrow">Résumé</p>
+        <p className="text-[15.5px]">{lesson.goal}</p>
+      </Panel>
+      <div className="rounded-2xl border-l-4 border-ink-500 bg-ink-50 px-4 py-3 text-[15.5px] font-semibold dark:bg-ink-900/50">{lesson.rule}</div>
+      <section className="space-y-2.5">
+        <SectionTitle>À retenir</SectionTitle>
+        <ul className="space-y-2 text-[15.5px] leading-relaxed">
+          {lesson.summary.map((s, i) => (
+            <li key={i} className="flex gap-2.5">
+              <Icon name="check" size={18} className="mt-0.5 shrink-0 text-mint-600" />
+              <span>{s}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {lesson.table && (
+        <section className="space-y-2.5">
+          <SectionTitle>{lesson.table.caption ?? "Le tableau"}</SectionTitle>
+          <div className="overflow-x-auto rounded-2xl border border-ink-100 dark:border-ink-800">
+            <table className="w-full text-left text-[14.5px]">
+              <thead className="bg-ink-50 dark:bg-ink-900/60">
+                <tr>{lesson.table.head.map((h, i) => <th key={i} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {lesson.table.rows.map((r, i) => (
+                  <tr key={i} className="border-t border-ink-100 dark:border-ink-800">{r.map((c, j) => <td key={j} className="px-3 py-2">{c}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {lesson.examples.length > 0 && (
+        <section className="space-y-2">
+          <SectionTitle>Exemples</SectionTitle>
+          {lesson.examples.slice(0, 3).map((e, i) => (
+            <div key={i} className="flex items-start gap-1">
+              <SpeakButton text={e.en} size={16} className="-ml-1 shrink-0" />
+              <div>
+                <p className="font-medium">{e.en}</p>
+                <p className="text-sm text-muted">{e.fr}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+      {lesson.mistakes.length > 0 && (
+        <section className="space-y-2">
+          <SectionTitle>Les pièges</SectionTitle>
+          {lesson.mistakes.slice(0, 2).map((m, i) => (
+            <p key={i} className="text-[15px]">
+              <span className="text-coral-600 line-through dark:text-coral-400">{m.wrong}</span> → <b>{m.right}</b>
+              {m.why && <span className="block text-sm text-muted">{m.why}</span>}
+            </p>
+          ))}
+        </section>
+      )}
+      {lesson.tip && <p className="rounded-2xl bg-sun-100/70 p-3 text-[15px] dark:bg-sun-500/15"><b>Astuce : </b>{lesson.tip}</p>}
+      {sheets.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {sheets.map((s) => (
+            <Link key={s.id} href={`/cours/fiches/${s.id}`} className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink-300">Fiche : {s.title}</Link>
+          ))}
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" onClick={onLearn}>Revoir la leçon</Button>
+        <Button onClick={onPractice}>M&apos;entraîner</Button>
+      </div>
+    </div>
+  );
+}
+
 function DoneView({ lesson, score, missed, onRetry }: { lesson: Lesson; score: number; missed: number[]; onRetry: () => void }) {
   const progress = useLiveQuery(() => getDb().lessons.get(lesson.id), [lesson.id]) ?? null;
   const next = nextLessonAfter(lesson);
@@ -410,7 +493,7 @@ export default function LessonPage() {
   const search = useSearchParams();
   const lesson = getLesson(id);
   const progress = useLiveQuery(() => getDb().lessons.get(id), [id]);
-  const [phase, setPhase] = useState<Phase>(search.get("mode") === "review" ? "practice" : "learn");
+  const [phase, setPhase] = useState<Phase>(search.get("mode") === "review" ? "practice" : search.get("mode") === "summary" ? "summary" : "learn");
   const [result, setResult] = useState<{ score: number; missed: number[] } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -463,6 +546,7 @@ export default function LessonPage() {
               {lesson.minutes} min
             </Badge>
             {progress?.status === "done" && <Badge tone="mint">Validée</Badge>}
+            <FavoriteHeart id={lesson.id} title={lesson.title} className="-mr-2" />
           </div>
         </div>
         <div>
@@ -473,6 +557,7 @@ export default function LessonPage() {
           <h1 className="font-display text-[26px] font-bold leading-tight">{lesson.title}</h1>
           {lesson.titleEn && <p className="text-[15px] text-fg/55">{lesson.titleEn}</p>}
         </div>
+        {phase !== "summary" && (
         <ol className="grid grid-cols-4 gap-1.5" aria-label="Étapes de la leçon">
           {steps.map((s, i) => (
             <li key={s.k} className="space-y-1">
@@ -481,8 +566,13 @@ export default function LessonPage() {
             </li>
           ))}
         </ol>
+        )}
+        {phase === "learn" && (
+          <button onClick={() => setPhase("summary")} className="text-sm font-medium text-ink-600 underline-offset-2 hover:underline dark:text-ink-300">Voir seulement le résumé ›</button>
+        )}
       </header>
 
+      {phase === "summary" && <SummaryView lesson={lesson} onLearn={() => setPhase("learn")} onPractice={() => setPhase("practice")} />}
       {phase === "learn" && <LearnView lesson={lesson} alreadyDone={progress?.status === "done"} onStart={() => setPhase("practice")} />}
       {phase === "practice" && <PracticeView key={attempt} lesson={lesson} onFinish={finishPractice} />}
       {phase === "situation" && <SituationView lesson={lesson} onDone={() => setPhase("done")} />}
