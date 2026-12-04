@@ -7,6 +7,7 @@ import { accessToken } from "@/lib/supabase";
 import { BarChart } from "@/components/BarChart";
 import { Badge, Button, Panel, ProgressBar, cx } from "@/components/ui";
 import { CostSimulation } from "./CostSimulation";
+import { PushAdmin } from "./PushAdmin";
 
 interface ProviderInfo {
   id: string;
@@ -129,6 +130,7 @@ export default function AdminPage() {
       {state === "error" && <Panel><p className="text-sm text-coral-600">Impossible de charger le tableau de bord. Vérifie que le serveur répond, puis actualise.</p></Panel>}
 
       {state === "ok" && data && <Dashboard data={data} health={health} onTest={test} />}
+      {state === "ok" && <PushAdmin headers={() => adminHeaders(token)} />}
     </div>
   );
 }

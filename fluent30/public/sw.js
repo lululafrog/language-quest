@@ -100,3 +100,88 @@ self.addEventListener("fetch", (e) => {
       ),
   );
 });
+
+// ---------- Daily reminders ----------
+// 1) Web Push from the server (all browsers that support it, iPhone once the app is installed on the home screen).
+// 2) Fallback without server (Android, installed app): periodic background sync checks today's activity in the
+//    app's own database and shows the message the app prepared (stored in the "fluent30-reminder" cache).
+const REMINDER_CACHE = "fluent30-reminder";
+const FALLBACK_REMINDERS = [
+  { title: "Knock knock 🚪", body: "Who's there? Ta leçon d'anglais. Elle attend sur le paillasson depuis ce matin." },
+  { title: "Ton avatar s'ennuie", body: "Il fait les cent pas dans sa chambre. En anglais, on dit « he's bored ». Viens l'occuper 5 minutes ?" },
+  { title: "Le thé est servi ☕", body: "Il refroidit pendant qu'on parle. Une petite session avant qu'il soit froid ?" },
+];
+
+function showReminder(msg) {
+  return self.registration.showNotification(msg.title, {
+    body: msg.body,
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    tag: "fluent30-daily",
+    renotify: false,
+    data: { url: msg.url || "/" },
+  });
+}
+
+self.addEventListener("push", (e) => {
+  let msg = FALLBACK_REMINDERS[new Date().getDate() % FALLBACK_REMINDERS.length];
+  try {
+    if (e.data) msg = { ...msg, ...e.data.json() };
+  } catch (_) {
+    /* keep the fallback message */
+  }
+  e.waitUntil(showReminder(msg));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
+
+function todayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function practisedToday() {
+  return new Promise((resolve) => {
+    const req = indexedDB.open("fluent30");
+    req.onerror = () => resolve(true); // unknown → stay silent
+    req.onsuccess = () => {
+      try {
+        const tx = req.result.transaction("activity", "readonly");
+        const get = tx.objectStore("activity").get(todayKey());
+        get.onsuccess = () => {
+          const a = get.result;
+          resolve(!!a && (a.reviews > 0 || a.newWords > 0 || a.games > 0 || a.xp > 0 || a.seconds > 120));
+        };
+        get.onerror = () => resolve(true);
+      } catch (_) {
+        resolve(true);
+      }
+    };
+  });
+}
+
+async function localReminderCheck() {
+  const cache = await caches.open(REMINDER_CACHE);
+  const stateRes = await cache.match("/__reminder/state");
+  const state = stateRes ? await stateRes.json() : {};
+  if (!state.enabled) return;
+  const today = todayKey();
+  if (state.lastShown === today || new Date().getHours() < 17) return;
+  if (await practisedToday()) return;
+  const msgRes = await cache.match("/__reminder/message");
+  const msg = msgRes ? await msgRes.json() : FALLBACK_REMINDERS[new Date().getDate() % FALLBACK_REMINDERS.length];
+  await showReminder(msg);
+  await cache.put("/__reminder/state", new Response(JSON.stringify({ ...state, lastShown: today })));
+}
+
+self.addEventListener("periodicsync", (e) => {
+  if (e.tag === "fluent30-reminder") e.waitUntil(localReminderCheck());
+});

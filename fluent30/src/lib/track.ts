@@ -18,6 +18,9 @@ export async function trackActivity(delta: Partial<Omit<DayActivity, "date" | "u
     }
     await db.activity.put(next);
   });
+  // practised today → no reminder tonight (reported once a day, only if reminders are on)
+  if (typeof window !== "undefined" && ((delta.reviews ?? 0) > 0 || (delta.newWords ?? 0) > 0 || (delta.games ?? 0) > 0 || (delta.xp ?? 0) > 0))
+    void import("./notify").then((m) => m.reportActiveToday()).catch(() => {});
 }
 
 export async function recordMistake(m: Omit<Mistake, "count" | "lastAt" | "updatedAt">) {

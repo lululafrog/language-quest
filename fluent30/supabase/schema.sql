@@ -114,3 +114,17 @@ revoke all on function public.shared_ai_cache_hit(text) from public, anon, authe
 -- Optional housekeeping (run periodically, e.g. with pg_cron):
 --   delete from public.ai_error_log where at < now() - interval '90 days';
 --   delete from public.shared_ai_cache where created_at < now() - interval '90 days';
+
+-- ---------- Daily reminders (Web Push) ----------
+-- One row per device that accepted reminders. No name, no account, no learning data:
+-- only "practised today" (last_active) and "reminder sent today" (last_sent). Service role only.
+create table if not exists push_subscriptions (
+  endpoint text primary key,
+  subscription jsonb not null,
+  tz text not null default 'Europe/Paris',
+  last_active text,
+  last_sent text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table push_subscriptions enable row level security;

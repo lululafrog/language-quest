@@ -1,4 +1,5 @@
 "use client";
+import { ReminderPanel } from "@/components/ReminderPanel";
 import { useEffect, useRef, useState } from "react";
 import { saveSettings } from "@/lib/db";
 import { useSettings } from "@/hooks/useSettings";
@@ -174,6 +175,7 @@ export default function SettingsPage() {
 
       <OfflinePanel />
 
+      <ReminderPanel />
       <PersonalContentPanel />
 
       <Panel>

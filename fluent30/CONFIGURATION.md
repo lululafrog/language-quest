@@ -35,6 +35,7 @@ correction grammaticale simple (LanguageTool), images sous licence libre (Openve
 | Images générées (option) | ⏸ désactivé par défaut | OpenAI | `OPENAI_API_KEY` + `FLUENT30_PAID_IMAGES=1` | ~0,04 $ / image | Openverse, pictogramme |
 | Transcription audio serveur | ⏳ en attente de clé (facultatif) | OpenAI | `OPENAI_API_KEY` | ~0,003 $ / minute | reconnaissance vocale du navigateur |
 | Comptes, sauvegarde cloud, statistiques fiables, cache partagé | ⏳ en attente de configuration (facultatif mais conseillé) | Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | gratuit jusqu'à 500 Mo, puis 25 $/mois | données sur l'appareil + export |
+| Rappels drôles du soir (notifications) | ⏳ en attente de configuration (testé : affichage, règles, réglages) | Web Push + Supabase | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET` + Supabase | 0 € | rappel local sur Android (appli installée), sans serveur |
 | Tableau de bord administrateur | ✅ testé | — | `FLUENT30_ADMIN_TOKEN` | 0 € | — |
 | Plafonds et alertes de dépenses | ✅ testé (quota, clé invalide) | — | `FLUENT30_MONTHLY_BUDGET_USD`, `FLUENT30_ALERT_WEBHOOK_URL` | 0 € | — |
 
@@ -81,6 +82,22 @@ vocale : **https://platform.openai.com/api-keys** → Create new secret key.
 
 Toutes les autres variables (modèles par tâche, quotas, plafonds par utilisateur) ont des valeurs par défaut
 économiques ; elles sont décrites dans `.env.example`.
+
+## 6 bis. (Facultatif) Rappels du soir par notification
+
+Un message drôle vers 18–19 h (heure de Paris), seulement si l'apprenant n'a rien fait de la journée, un par jour au maximum.
+Il faut d'abord Supabase (étape 4 : la table `push_subscriptions` est créée par `supabase/schema.sql`), puis :
+
+1. Ouvre `https://<ton-site>/admin`, saisis ton `FLUENT30_ADMIN_TOKEN`, puis dans « Rappels du soir » clique sur
+   **Générer les clés de notification**.
+2. Copie les 3 valeurs affichées dans Vercel (Settings → Environment Variables) : `VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY`, `CRON_SECRET`. Elles ne sont affichées qu'une fois.
+3. **Redeploy**. L'envoi automatique est programmé chaque jour à 17 h UTC (fichier `vercel.json`).
+4. Dans l'appli : Mon univers → Réglages → **Rappels du jour** → activer, puis « Recevoir un rappel maintenant » pour tester.
+
+Sur iPhone, les notifications ne fonctionnent que depuis l'appli **installée sur l'écran d'accueil** (iOS 16.4 ou plus).
+Le serveur ne connaît que l'adresse technique de notification de l'appareil, son fuseau horaire et « a pratiqué
+aujourd'hui : oui / non » : aucun nom, aucun mot, aucune donnée d'apprentissage.
 
 ## 7. Coûts simulés (voir aussi /admin → Simulation)
 

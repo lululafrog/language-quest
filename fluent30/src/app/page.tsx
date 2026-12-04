@@ -14,6 +14,7 @@ import { buildDailyPlan, getTodayPlan, markStep, refreshPlanProgress, type PlanM
 import { lastStartedLesson, nextPathLesson } from "@/lib/curriculum/progress";
 import { Tourist } from "@/components/avatar/Tourist";
 import { CoinIcon } from "@/components/game/Coin";
+import { ReminderInvite } from "@/components/ReminderInvite";
 
 const KIND_ICON: Record<string, IconName> = {
   review: "review", "new-words": "sparkle", lesson: "course", "lesson-review": "course", practice: "game", reading: "book",
@@ -203,6 +204,9 @@ export default function Home() {
           options={DURATIONS.map((m) => ({ value: m, label: `${m}′` }))}
         />
       </div>
+
+      {/* Once: invitation to the evening reminder, after a first practice day */}
+      {!s.reminders?.decidedAt && o.days.some((d) => d.reviews > 0 || d.xp > 0) && <ReminderInvite />}
 
       {/* Real life import */}
       <Link href="/practice/real-life" className="mt-5 flex items-center gap-3 rounded-3xl border border-dashed border-sun-500/50 bg-sun-50 p-4 transition hover:border-sun-500 dark:bg-sun-500/10">

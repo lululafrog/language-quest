@@ -127,6 +127,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     return startAutoSync();
   }, []);
 
+  // Daily reminder: refresh tonight's (personalised) message and report today's practice
+  useEffect(() => {
+    if (!settings.reminders?.enabled || !("serviceWorker" in navigator)) return;
+    void import("@/lib/notify").then((m) => Promise.all([m.prepareLocalReminder(true), m.reportActiveToday()])).catch(() => {});
+  }, [settings.reminders?.enabled]);
+
   // Learning time: counts seconds while the tab is visible and the user interacted recently.
   const lastInteraction = useRef(0);
   useEffect(() => {
